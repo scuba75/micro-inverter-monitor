@@ -1,0 +1,29 @@
+{
+  "name": "micro-inverter-monitor",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "update": "chmod a+x updategitdependency.sh && ./updategitdependency.sh",
+    "build": "chmod a+x build.sh && ./build.sh Dockerfile.dev micro-inverter-monitor:test",
+    "prod": "chmod a+x build.sh && ./build.sh Dockerfile micro-inverter-monitor:latest"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/scuba75/micro-inverter-monitor.git"
+  },
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/scuba75/micro-inverter-monitor/issues"
+  },
+  "homepage": "https://github.com/scuba75/micro-inverter-monitor#readme",
+  "dependencies": {
+    "@influxdata/influxdb-client": "^1.35.0",
+    "express": "^5.3.0",
+    "mongo-cache": "github:scuba75/mongo-cache",
+    "mqtt": "^5.16.1"
+  }
+}
