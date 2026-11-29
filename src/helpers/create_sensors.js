@@ -20,7 +20,7 @@ async function createACInverter(inv){
       unique_id: `micro_inverter_${inverter_num}_${inverter_sensors[t].topic}`,
       device: JSON.parse(JSON.stringify(inv_device))
     }
-    if(inverter_sensors[t].dtu_topic) config.state_topic = inverter_sensors[t].dtu_topic.replace('{{SERIAL}}', inv.serial)
+    if(inverter_sensors[t].alt_topic) config.state_topic = inverter_sensors[t].alt_topic.replace('{{SERIAL}}', inv.serial)
     if(inverter_sensors[t].config) config = { ...config, ...inverter_sensors[t].config }
     await createSensor(inverter_sensors[t], config, `homeassistant/${inverter_sensors[t].sensor_type || 'sensor'}/micro_inverter_${inverter_num}/${inverter_sensors[t].topic}/config`)
   }
@@ -35,13 +35,46 @@ async function createACInverter(inv){
         unique_id: `micro_inverter_${inverter_num}_${s}_${info.topic}`,
         device: JSON.parse(JSON.stringify(inv_device))
       }
-      if(string_sensors[x].dtu_topic) config.state_topic = string_sensors[x].dtu_topic.replace('{{SERIAL}}', inv.serial).replace('{{STRING}}', s)
+      if(string_sensors[x].alt_topic) config.state_topic = string_sensors[x].alt_topic.replace('{{SERIAL}}', inv.serial).replace('{{STRING}}', s)
       if(info.config) config = { ...config, ...info.config }
       await createSensor(info, config, `homeassistant/${info.sensor_type || 'sensor'}/micro_inverter_${inverter_num}_${s}/${info.topic}/config`)
     }
   }
 }
-
+async function createBatteryInverter(inv) {
+  if(!inv?.num || !inv?.serial) return
+  let inverter_num = inv.num
+  let inv_device = { name: `HM-600NT-${inverter_num}`, identifiers: [`micro_inverter_${inverter_num}`], via_device: `solar_micro_inverter_main` };
+  if(OPENDTU_HOST) inv_device.configuration_url = `http://${OPENDTU_HOST}`
+  for(let t in inverter_sensors){
+    if(!inverter_sensors[t]) continue
+    let config = {
+      name: inverter_sensors[t].name,
+      state_topic: `micro_inverter/${inverter_num}/${inverter_sensors[t].topic}/state`,
+      unique_id: `micro_inverter_${inverter_num}_${inverter_sensors[t].topic}`,
+      device: JSON.parse(JSON.stringify(inv_device))
+    }
+    if(inverter_sensors[t].alt_topic) config.state_topic = inverter_sensors[t].alt_topic.replace('{{SERIAL}}', inv.serial)
+    if(inverter_sensors[t].config) config = { ...config, ...inverter_sensors[t].config }
+    await createSensor(inverter_sensors[t], config, `homeassistant/${inverter_sensors[t].sensor_type || 'sensor'}/micro_inverter_${inverter_num}/${inverter_sensors[t].topic}/config`)
+  }
+  if(!inv.string_count) return;
+  for(let s = 1; s < (inv.string_count + 1); s++){
+    for(let x in string_sensors){
+      if(!string_sensors[x]) continue
+      let info = JSON.parse(JSON.stringify(string_sensors[x]))
+      let config = {
+        name: info.name?.replace('{{NUM}}', s),
+        state_topic: `micro_inverter/${inverter_num}/string/${s}/${info.topic}/state`,
+        unique_id: `micro_inverter_${inverter_num}_${s}_${info.topic}`,
+        device: JSON.parse(JSON.stringify(inv_device))
+      }
+      if(string_sensors[x].alt_topic) config.state_topic = string_sensors[x].alt_topic.replace('{{SERIAL}}', inv.serial).replace('{{STRING}}', s)
+      if(info.config) config = { ...config, ...info.config }
+      await createSensor(info, config, `homeassistant/${info.sensor_type || 'sensor'}/micro_inverter_${inverter_num}_${s}/${info.topic}/config`)
+    }
+  }
+}
 export default async function(){
   try{
     if (!dataList?.micro_map?.size) return;
@@ -55,7 +88,7 @@ export default async function(){
         unique_id: `micro_inverter_main_${main_sensors[i].topic}`,
         device: JSON.parse(JSON.stringify(main_device))
       }
-      if(main_sensors[i].dtu_topic) config.state_topic = main_sensors[i].dtu_topic
+      if(main_sensors[i].alt_topic) config.state_topic = main_sensors[i].alt_topic
       if(main_sensors[i].command) config.command_topic = `open_dtu/${main_sensors[i].sensor_type || 'sensor'}_cmd/${main_sensors[i].topic}`
       if(main_sensors[i].config) config = { ...config, ...main_sensors[i].config }
       await createSensor(main_sensors[i], config, `homeassistant/${main_sensors[i].sensor_type || 'sensor'}/micro_inverter_main/${main_sensors[i].topic}/config`)
@@ -65,6 +98,7 @@ export default async function(){
       if(!dataList.inverter) dataList.inverter = {}
       if(!dataList.inverter[i.num]) dataList.inverter[i.num] = { type: i.type }
       if(i.type == 'ac') await createACInverter(i)
+      if(i.type == 'battery') await createBatteryInverter(i)
     }
     dataList.sensors_ready = true
     log.info(`Created all Micro Inverter Sensors...`);

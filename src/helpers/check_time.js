@@ -10,7 +10,7 @@ async function init(){
     let data = await cache.get('automation')
     if(data) data_cache = data
     CACHE_STATUS = true
-    log.info(`micro-automation cache restored...`)
+    log.info(`automation cache restored...`)
   }catch(e){
     log.error(e)
     setTimeout(init, 5000)
@@ -30,7 +30,7 @@ function cacheSet(key, value){
   try{
     if(!key) return
     data_cache[key] = value
-    cache.set('micro-automation', data_cache)
+    cache.set('automation', data_cache)
   }catch(e){
     log.error(e)
   }
